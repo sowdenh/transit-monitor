@@ -84,7 +84,11 @@ Invoke-Kubectl scale deployment/collector --replicas=1 | Out-Null
 do {
     if ($started.Elapsed.TotalSeconds -gt 180) { throw "the collector did not start again" }
     Start-Sleep -Milliseconds 500
-    $age = (Invoke-RestMethod "$Url/api/status" -TimeoutSec 5).collector_age_seconds
+    try {
+        $age = (Invoke-RestMethod "$Url/api/status" -TimeoutSec 5).collector_age_seconds
+    } catch {
+        $age = [int]::MaxValue # the web pods are not back yet, so keep waiting
+    }
 } while ($age -ge [Math]::Floor($started.Elapsed.TotalSeconds))
 Wait-Status "good"
 $seconds = [int]$timer.Elapsed.TotalSeconds

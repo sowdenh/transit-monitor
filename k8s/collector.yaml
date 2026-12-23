@@ -1,0 +1,50 @@
+# Only one collector may run, so the old one stops before a new one starts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: collector
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: collector}
+  template:
+    metadata:
+      labels: {app: collector, uses-storage: "true"}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: collector
+          image: transit-monitor:local
+          command: [python, -m, transit_monitor.collector]
+          envFrom:
+            - configMapRef: {name: settings}
+          env:
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: database, key: password}}
+            - name: DATABASE_URL
+              value: postgresql+psycopg://transit:$(DB_PASSWORD)@postgres/transit
+          livenessProbe: # restart it if it has not finished a poll in two minutes
+            exec:
+              command:
+                - python
+                - -c
+                - import os,sys,time; sys.exit(time.time() - os.path.getmtime("/tmp/transit-collector-heartbeat") > 120)
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {}}

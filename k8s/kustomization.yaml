@@ -1,0 +1,14 @@
+# kubectl apply -k k8s
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: transit
+resources:
+  - namespace.yaml
+  - settings.yaml
+  - postgres.yaml
+  - azurite.yaml
+  - simulator.yaml
+  - collector.yaml
+  - api.yaml
+  - backup.yaml
+  - network.yaml

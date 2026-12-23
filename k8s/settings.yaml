@@ -1,0 +1,12 @@
+# Ordinary settings. The database password is not here: ops/Deploy-Local.ps1 makes a
+# random one and stores it as a Secret called "database".
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: settings
+data:
+  FEED_URL: http://simulator:9000/feed
+  STATION_NAMES_URL: http://simulator:9000/stations.zip
+  POLL_SECONDS: "5"
+  # Azurite's published test account, not a secret. A real storage key would be a Secret.
+  BLOB_CONNECTION_STRING: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;

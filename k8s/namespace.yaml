@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: transit
+  labels:
+    # Kubernetes refuses any container here that asks for risky permissions.
+    pod-security.kubernetes.io/enforce: restricted

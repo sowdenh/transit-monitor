@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Train line simulator</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; color: #1b1f24; background: #fff; }
+  form { margin: .6rem 0; } button { font: inherit; width: 7rem; padding: .4rem; margin-right: .75rem; }
+  .current { font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Train line simulator</h1>
+<p>Pick what happens on the made-up line, then watch the monitor react.</p>
+{% for name, meaning in scenarios.items() %}
+<form method="post" action="/scenario/{{ name }}"{% if name == current %} class="current"{% endif %}>
+  <button>{{ name }}</button>{{ meaning }}{% if name == current %} (now){% endif %}
+</form>
+{% endfor %}
+</body>
+</html>

@@ -1,0 +1,5 @@
+*
+!requirements.txt
+!requirements-cloud.txt
+!transit_monitor/
+**/__pycache__/

@@ -1,0 +1,24 @@
+# Who watches the monitor? These rules run outside it, so they still work when it doesn't.
+groups:
+  - name: transit
+    rules:
+      - alert: MonitorDown
+        expr: up{job="transit-monitor"} == 0
+        for: 1m
+        labels: {severity: page}
+        annotations:
+          summary: The monitor is not answering. See "Status page is down" in the runbook.
+
+      - alert: StatusUnknown
+        expr: transit_status{status="unknown"} == 1
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: The monitor can't see the trains. See "Status is unknown" in the runbook.
+
+      - alert: ServiceProblem
+        expr: transit_status{status="problem"} == 1
+        for: 1m
+        labels: {severity: ticket}
+        annotations:
+          summary: Passengers face a long wait. See "Long wait" in the runbook.

@@ -1,0 +1,19 @@
+# promtool test rules monitoring/alerts_test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'transit_status{status="unknown"}'
+        values: "0 0 1 1 1 1 1 1 0 0"
+      - series: 'up{job="transit-monitor"}'
+        values: "1 1 1 0 1 1 1 1 1 1"
+    alert_rule_test:
+      - {eval_time: 2m, alertname: StatusUnknown, exp_alerts: []}
+      - eval_time: 3m
+        alertname: StatusUnknown
+        exp_alerts:
+          - exp_labels: {severity: page, status: unknown}
+            exp_annotations: {summary: The monitor can't see the trains. See "Status is unknown" in the runbook.}
+      - {eval_time: 4m, alertname: StatusUnknown, exp_alerts: []}
+      - {eval_time: 2m, alertname: MonitorDown, exp_alerts: []} # one missed check is not an outage

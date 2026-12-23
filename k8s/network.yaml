@@ -1,0 +1,14 @@
+# Only the parts that need the database and the backups can reach them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: storage-access
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app, operator: In, values: [postgres, azurite]}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {uses-storage: "true"}

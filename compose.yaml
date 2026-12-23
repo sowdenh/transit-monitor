@@ -1,0 +1,76 @@
+# The whole system on one computer: docker compose up --build
+# Ports are opened to this computer only.
+
+name: transit-monitor
+
+x-app: &app
+  image: transit-monitor:local
+  build: .
+  environment: &app-environment
+    DATABASE_URL: postgresql+psycopg://transit:${DB_PASSWORD:-local-only}@db/transit
+    FEED_URL: http://simulator:9000/feed
+    STATION_NAMES_URL: http://simulator:9000/stations.zip
+    POLL_SECONDS: "5"
+    # This account name and key are Azurite's published test values, not a secret.
+    BLOB_CONNECTION_STRING: >-
+      DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: transit
+      POSTGRES_DB: transit
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only}
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "transit", "-h", "127.0.0.1"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  azurite: # Microsoft's free local copy of Azure Blob Storage
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    command: azurite-blob --blobHost 0.0.0.0 --location /data --skipApiVersionCheck
+    volumes: ["blobs:/data"]
+    restart: unless-stopped
+
+  simulator:
+    <<: *app
+    command: python -m transit_monitor.simulator
+    ports: ["127.0.0.1:9000:9000"]
+
+  collector:
+    <<: *app
+    command: python -m transit_monitor.collector
+    depends_on:
+      db: {condition: service_healthy}
+
+  api:
+    <<: *app
+    command: python -m transit_monitor.api
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      db: {condition: service_healthy}
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    volumes: ["./monitoring:/etc/prometheus:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+    restart: unless-stopped
+
+  backup: # docker compose run --rm backup create
+    <<: *app
+    profiles: [tools]
+    restart: "no"
+    entrypoint: python -m transit_monitor.backup
+    command: create
+
+volumes:
+  db:
+  blobs:

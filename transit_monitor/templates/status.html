@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="10">
+<title>Transit service monitor: {{ summary.status }}</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #1b1f24; background: #fff; }
+  h1 { font-size: 1.3rem; } h2 { font-size: 1.05rem; margin-top: 2rem; }
+  .status { padding: 1rem 1.25rem; border-left: 8px solid; border-radius: 4px; }
+  .status strong { display: block; font-size: 1.4rem; }
+  .good { background: #e7f5ec; border-color: #1a7f42; }
+  .problem { background: #fdeceb; border-color: #c0281c; }
+  .unknown { background: #fff5d9; border-color: #a86f00; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid #dde1e6; }
+  .late { color: #b3221a; font-weight: 600; }
+  .note { color: #57606a; font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>Transit service monitor</h1>
+<div class="status {{ summary.status }}">
+  <strong>{{ {"good": "Good service", "problem": "Service problem", "unknown": "Status unknown"}[summary.status] }}</strong>
+  {{ summary.reason }}
+</div>
+<p class="note">{{ summary.trains }} trains in the last good feed.
+{% if summary.feed_age_seconds is not none %}Feed data is {{ summary.feed_age_seconds }} seconds old.{% endif %}
+Not an official transit agency page.</p>
+
+<h2>Next train at each stop</h2>
+{% if summary.status == "unknown" %}<p class="note">These may be out of date.</p>{% endif %}
+<table>
+<tr><th>Line</th><th>Station</th><th>Next train</th></tr>
+{% for stop in stops %}
+<tr><td>{{ stop.line }}</td><td>{{ stop.name }}</td>
+<td{% if stop.minutes is none or stop.minutes >= limit %} class="late"{% endif %}>{{ "none due" if stop.minutes is none else "now" if stop.minutes == 0 else "%d min" % stop.minutes }}</td></tr>
+{% else %}<tr><td colspan="3">No data yet</td></tr>
+{% endfor %}
+</table>
+
+<h2>Recent alerts</h2>
+<table>
+<tr><th>Opened</th><th>Closed</th><th>Subject</th><th>Message</th></tr>
+{% for alert in history %}
+<tr><td>{{ alert.opened_at | clock }}</td><td>{{ alert.closed_at | clock or "still open" }}</td><td>{{ alert.subject }}</td><td>{{ alert.message }}</td></tr>
+{% else %}<tr><td colspan="4">None</td></tr>
+{% endfor %}
+</table>
+</body>
+</html>

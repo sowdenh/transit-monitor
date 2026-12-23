@@ -1,0 +1,55 @@
+# Microsoft's local copy of Azure Blob Storage. In Azure, delete this file and
+# point BLOB_CONNECTION_STRING at a real storage account.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: blobs
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: azurite
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: azurite}
+  template:
+    metadata:
+      labels: {app: azurite}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: azurite
+          image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+          command: [azurite-blob, --blobHost, 0.0.0.0, --location, /data, --skipApiVersionCheck]
+          ports: [{containerPort: 10000}]
+          readinessProbe:
+            tcpSocket: {port: 10000}
+          resources:
+            requests: {cpu: 20m, memory: 96Mi}
+            limits: {memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: blobs, mountPath: /data}
+      volumes:
+        - name: blobs
+          persistentVolumeClaim: {claimName: blobs}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: azurite
+spec:
+  selector: {app: azurite}
+  ports: [{port: 10000}]

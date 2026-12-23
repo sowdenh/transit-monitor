@@ -1,0 +1,44 @@
+# Every night at 03:15 UTC, save the database to blob storage.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+spec:
+  schedule: "15 3 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels: {app: backup, uses-storage: "true"}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: backup
+              image: transit-monitor:local
+              command: [python, -m, transit_monitor.backup, create]
+              envFrom:
+                - configMapRef: {name: settings}
+              env:
+                - name: DB_PASSWORD
+                  valueFrom: {secretKeyRef: {name: database, key: password}}
+                - name: DATABASE_URL
+                  value: postgresql+psycopg://transit:$(DB_PASSWORD)@postgres/transit
+              resources:
+                requests: {cpu: 50m, memory: 96Mi}
+                limits: {memory: 256Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              volumeMounts:
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - {name: tmp, emptyDir: {}}

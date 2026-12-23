@@ -23,7 +23,8 @@ py -3.15 -m venv .venv
 
 `demo.py` causes six problems and prints how the monitor reacts. `run_local.py`
 opens the status page at http://127.0.0.1:8080 and the page for breaking the
-line at http://127.0.0.1:9000. Press Ctrl+C to stop.
+line at http://127.0.0.1:9000. If either port is blocked, it picks another and
+prints the address to open. Press Ctrl+C to stop.
 
 Run the tests with `.venv\Scripts\python -m pytest`.
 
@@ -39,6 +40,11 @@ docker compose up --build
 
 This adds PostgreSQL, blob storage and Prometheus (http://127.0.0.1:9090).
 Stop it with Ctrl+C. `docker compose down -v` also deletes its data.
+
+If Docker says a port is not available, change the middle number of that
+`ports` line in `compose.yaml`, such as `127.0.0.1:8765:8080`. For Kubernetes,
+change `hostPort` in `k8s/kind.yaml` before creating the cluster, then add
+`-Url http://127.0.0.1:8765` when you run `Test-Recovery.ps1`.
 
 ## Run it in Kubernetes
 
